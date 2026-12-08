@@ -3,3 +3,4 @@ Pillow>=10.0
 scikit-image>=0.21
 fastapi>=0.110
 uvicorn>=0.27
+manifold3d>=3.0
