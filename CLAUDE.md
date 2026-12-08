@@ -9,6 +9,7 @@ A Picbreeder-style interactive evolution system for generating abstract art. Use
 - **Shapes engine** (default): Evolves explicit geometric primitives (Suprematist style) with hierarchical ShapeGroup/satellite structure
 - **CPPN engine**: Evolves neural networks (CPPN + NEAT) that map pixel coordinates to colors
 - **Hadid engine** (UI name "Arkhitektons"): 3D architecton variant of shapes with oblique cuboid projection. A server setting `ark_style` picks the look: `painted` (default renderer), or `drawing` / `plaster` from `src/shapes/arkhitekton.py` (true axonometric z-buffer render: pencil on kraft, or white plaster model on black with shadow-mapped light). `render_pool` dispatches on the style
+- **3D print export** (`src/shapes/print3d.py` + `src/shapes/massing.py`, Arkhitektons only, `POST /api/export_3d`): by default re-reads the genome as one of Malevich's plaster arkhitektons (Alpha/Zeta): blocks snapped to the dominant axis, main body + tiers/wings, chunky roof details, cantilevered plates, seeded stepped accretions, gravity settling, height capped by type (horizontal vs vertical). `form="faithful"` instead extrudes the painting's planes on a plinth with posts. `manifold3d` makes watertight, non-overlapping colour bodies (later block wins). `ark_style == "plaster"` exports one white body. Zip of `.3mf` (single object; per-triangle basematerials + `Metadata/Slic3r_PE_model.config` volumes, one extruder per colour), `.obj`/`.mtl`, per-colour `.stl`, README → `output/print3d_GGGG_II.zip`
 - **Renaissance engine** (`src/renaissance/`): sacred-scene genome (setting, one-point perspective, light, draped figures drawn from compositional priors) plus a small NEAT CPPN for cloud/fold/terrain fields; rendered as underpainting + Kubelka-Munk pigment mixing and glazes. Runs through `shape_pop` like the shapes engines (`SHAPE_ENGINES` in `server.py`); `render_pool` dispatches on `genome.engine_tag == "renaissance"`
 - **Flow engine** (`src/flow/`): expressionist landscapes. Genome = landscape primitives (hill/field/water bands, orbs, sky swirls, cypresses, round trees, roads), each owning a flow field, plus a small NEAT CPPN (turbulence/value/terrain), Van Gogh/Munch/Matisse style weights and a `maturity` gene. Renderer traces streamline brushstrokes through the flow field (KM colour mixing, bristle LIC along each stroke's own direction, impasto relief, occlusion-aware contours). `maturity` 0 = raw neo-expressionist (turbulence, strokes crossing shapes, clashing colour, drips), 1 = clean oil painting; `FlowPopulation` adds maturity drift to children and survivors so lineages converge. Also runs through `shape_pop`; `render_pool` dispatches on `engine_tag == "flow"`
 
@@ -16,7 +17,7 @@ A Picbreeder-style interactive evolution system for generating abstract art. Use
 
 ```bash
 # Install dependencies
-pip install -r requirements.txt  # numpy, Pillow, scikit-image, fastapi, uvicorn
+pip install -r requirements.txt  # numpy, Pillow, scikit-image, fastapi, uvicorn, manifold3d
 
 # Run web UI (primary interface)
 python -m src.server              # starts FastAPI at http://localhost:8000
@@ -76,4 +77,4 @@ FastAPI app with `AppState` singleton managing both engines. Key design:
 
 ### Output
 
-All generated images and genome JSON files go to `output/` (gitignored). Naming convention: `gen_XXXX_grid.png`, `gen_XXXX_NN.png`, `hires_XXXX_NN.png`, `genome_XXXX_NN.json`.
+All generated images and genome JSON files go to `output/` (gitignored). Naming convention: `gen_XXXX_grid.png`, `gen_XXXX_NN.png`, `hires_XXXX_NN.png`, `genome_XXXX_NN.json`, `print3d_XXXX_NN.zip`.

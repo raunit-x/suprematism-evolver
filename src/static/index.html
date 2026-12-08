@@ -1040,6 +1040,7 @@ input[type="range"]:hover::-webkit-slider-thumb,input[type="range"]:active::-web
           <div class="action-stack">
           <button class="btn btn-block" id="btn-export" disabled>Select one to download</button>
           <button class="btn btn-block" id="btn-export-all">Download all (.zip)</button>
+          <button class="btn btn-block comp-only" id="btn-print3d" disabled title="Multi-colour 3D-print model of the selected Arkhitekton: .3mf, .obj and per-colour .stl in a zip">3D print model (.zip)</button>
           <button type="button" class="link-btn" id="btn-save" disabled title="Save the selected painting's genome as JSON in output/">Save genome (.json)</button>
           </div>
         </div>
@@ -1179,6 +1180,7 @@ const engineDesc = $('#engine-desc');
 const orientBtns = document.querySelectorAll('.segmented [data-orient]');
 const btnExportAll = $('#btn-export-all');
 const btnSave = $('#btn-save');
+const btnPrint3d = $('#btn-print3d');
 const btnReset = $('#btn-reset');
 const btnPrev = $('#btn-prev');
 const btnNext = $('#btn-next');
@@ -1278,6 +1280,7 @@ function updateSelectionUI(){
   const singleSelected = count === 1;
   btnExport.disabled = !singleSelected;
   btnSave.disabled = !singleSelected;
+  btnPrint3d.disabled = !singleSelected;
   btnClear.hidden = count === 0;
   const ids = [...selected].sort((a,b)=>a-b);
 
@@ -2187,6 +2190,27 @@ btnExportAll.addEventListener('click', async () => {
   } finally {
     btnExportAll.disabled = false;
     btnExportAll.textContent = label;
+  }
+});
+
+btnPrint3d.addEventListener('click', async () => {
+  const idx = [...selected][0];
+  const label = btnPrint3d.textContent;
+  btnPrint3d.disabled = true;
+  btnPrint3d.textContent = 'Building model\u2026';
+  try {
+    const data = await apiFetch('/api/export_3d', { index: idx }, false);
+    const a = document.createElement('a');
+    a.href = data.url;
+    a.download = data.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch(e) {
+    alert('3D export failed: ' + e.message);
+  } finally {
+    btnPrint3d.textContent = label;
+    btnPrint3d.disabled = selected.size !== 1;
   }
 });
 

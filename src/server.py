@@ -797,6 +797,22 @@ class AppState:
         threading.Thread(target=run, daemon=True).start()
         return job_id
 
+    def export_print3d(self, index: int) -> str:
+        """Write a multi-colour 3D-print model (zip of .3mf/.obj/.stl) of one
+        Arkhitekton; returns the saved filename."""
+        from src.shapes.print3d import export_print_zip
+        OUTPUT_DIR.mkdir(exist_ok=True)
+        gen = self._current_generation()
+        stem = f"print3d_{gen:04d}_{index:02d}"
+        genome = self.shape_pop.genomes[index]
+        # The plaster style exports a white plaster model, like Malevich's.
+        data = export_print_zip(genome, self._shape_palette(),
+                                names=list(HADID_PALETTE.keys()), stem=stem,
+                                mono=self.ark_style == "plaster")
+        path = OUTPUT_DIR / f"{stem}.zip"
+        path.write_bytes(data)
+        return path.name
+
     # ---- Save ----
 
     def save_genome(self, index: int) -> str:
@@ -953,6 +969,20 @@ def api_export(req: ExportRequest):
                          "index": req.index, "orientation": orientation})
 
 
+@app.post("/api/export_3d")
+def api_export_3d(req: IndexRequest):
+    genomes = state._current_genomes()
+    if state.engine != "hadid" or not genomes:
+        return JSONResponse({"error": "3D export is for Arkhitektons"}, status_code=400)
+    if not (0 <= req.index < len(genomes)):
+        return JSONResponse({"error": "Invalid index"}, status_code=400)
+    try:
+        name = state.export_print3d(req.index)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return JSONResponse({"url": f"/api/export_file/{name}", "filename": name})
+
+
 @app.get("/api/view/{index}")
 def api_view(index: int, size: int = 2048):
     """Full-resolution PNG of one individual for the in-page viewer."""
@@ -967,9 +997,10 @@ def api_view(index: int, size: int = 2048):
 @app.get("/api/export_file/{name}")
 def api_export_file(name: str):
     path = OUTPUT_DIR / Path(name).name
-    if not path.is_file() or path.suffix != ".png":
+    types = {".png": "image/png", ".zip": "application/zip"}
+    if not path.is_file() or path.suffix not in types:
         return JSONResponse({"error": "Not found"}, status_code=404)
-    return FileResponse(path, media_type="image/png", filename=path.name)
+    return FileResponse(path, media_type=types[path.suffix], filename=path.name)
 
 
 @app.post("/api/export_all/start")
