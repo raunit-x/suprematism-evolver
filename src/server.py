@@ -805,8 +805,10 @@ class AppState:
         gen = self._current_generation()
         stem = f"print3d_{gen:04d}_{index:02d}"
         genome = self.shape_pop.genomes[index]
+        # The plaster style exports a white plaster model, like Malevich's.
         data = export_print_zip(genome, self._shape_palette(),
-                                names=list(HADID_PALETTE.keys()), stem=stem)
+                                names=list(HADID_PALETTE.keys()), stem=stem,
+                                mono=self.ark_style == "plaster")
         path = OUTPUT_DIR / f"{stem}.zip"
         path.write_bytes(data)
         return path.name
